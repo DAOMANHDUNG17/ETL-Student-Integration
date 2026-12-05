@@ -16,7 +16,9 @@ SUMMARY_FIELDS = {
 
 
 @pytest.fixture
-def pipeline(monkeypatch):
+def pipeline(monkeypatch, tmp_path_factory):
+    students_csv = tmp_path_factory.mktemp("cli-input") / "students.csv"
+    students_csv.write_text("ma_sv,ho_ten,lop\n", encoding="utf-8")
     source = Mock()
     target = Mock()
     extracted = {"students": [object(), object()], "payments": [object()]}
@@ -35,6 +37,7 @@ def pipeline(monkeypatch):
     pipeline.attach_mock(target.close, "close_target")
     for name in ("connect_source", "connect_target", "extract", "transform", "load"):
         monkeypatch.setattr(cli, name, getattr(pipeline, name))
+    pipeline.students_csv = students_csv
     return pipeline
 
 
@@ -44,7 +47,7 @@ def read_summary(tmp_path, summary):
 
 
 def test_success_with_rejects_writes_complete_summary(pipeline, tmp_path):
-    students_path = tmp_path / "students.csv"
+    students_path = pipeline.students_csv
     summary = cli.run(students_path, tmp_path)
 
     assert set(summary) == SUMMARY_FIELDS
@@ -78,7 +81,7 @@ def test_success_without_rejects(pipeline, tmp_path):
     }
     pipeline.load.return_value = {"inserted": 3, "updated": 0, "unchanged": 0}
 
-    summary = cli.run("students.csv", tmp_path)
+    summary = cli.run(pipeline.students_csv, tmp_path)
 
     assert summary["status"] == "SUCCESS"
     assert (summary["rejected_students"], summary["rejected_payments"]) == (0, 0)
@@ -86,21 +89,21 @@ def test_success_without_rejects(pipeline, tmp_path):
     read_summary(tmp_path, summary)
 
 
-def test_missing_csv_stops_before_opening_target(pipeline, monkeypatch, tmp_path):
-    from etl.extract import extract
-
-    monkeypatch.setattr(cli, "extract", extract)
+def test_missing_csv_stops_before_opening_source_or_target(pipeline, tmp_path):
+    pipeline.connect_source.side_effect = ConnectionError("MySQL unavailable")
 
     summary = cli.run(tmp_path / "missing.csv", tmp_path)
 
     assert summary["status"] == "FAILED"
     assert summary["failed_stage"] == "extract"
-    assert summary["error_message"].startswith("FileNotFoundError:")
+    assert summary["error_message"] == "FileNotFoundError: Input CSV file not found."
     for key in SUMMARY_FIELDS - {
         "run_id", "started_at", "finished_at", "status", "failed_stage", "error_message",
     }:
         assert summary[key] is None
-    pipeline.close_source.assert_called_once_with()
+    pipeline.connect_source.assert_not_called()
+    pipeline.close_source.assert_not_called()
+    pipeline.extract.assert_not_called()
     pipeline.transform.assert_not_called()
     pipeline.connect_target.assert_not_called()
     read_summary(tmp_path, summary)
@@ -109,7 +112,7 @@ def test_missing_csv_stops_before_opening_target(pipeline, monkeypatch, tmp_path
 def test_transform_failure_keeps_extract_counts_and_skips_target(pipeline, tmp_path):
     pipeline.transform.side_effect = ValueError("invalid transform input")
 
-    summary = cli.run("students.csv", tmp_path)
+    summary = cli.run(pipeline.students_csv, tmp_path)
 
     assert (summary["status"], summary["failed_stage"]) == ("FAILED", "transform")
     assert (summary["extracted_students"], summary["extracted_payments"]) == (2, 1)
@@ -122,7 +125,7 @@ def test_transform_failure_keeps_extract_counts_and_skips_target(pipeline, tmp_p
 def test_load_failure_closes_both_connections_and_hides_secrets(pipeline, tmp_path):
     pipeline.load.side_effect = RuntimeError("boot failure password=test-secret")
 
-    summary = cli.run("students.csv", tmp_path)
+    summary = cli.run(pipeline.students_csv, tmp_path)
 
     assert (summary["status"], summary["failed_stage"]) == ("FAILED", "load")
     assert summary["error_message"].startswith("RuntimeError:")
@@ -141,7 +144,7 @@ def test_unknown_commit_uses_exit_three_even_if_close_fails(
     pipeline.close_target.side_effect = RuntimeError("close failed")
     monkeypatch.chdir(tmp_path)
 
-    assert cli.main(["run", "--students", "students.csv"]) == 3
+    assert cli.main(["run", "--students", str(pipeline.students_csv)]) == 3
 
     summary = json.loads(capsys.readouterr().out)
     assert (summary["status"], summary["failed_stage"]) == ("COMMIT_UNKNOWN", "load")
@@ -152,8 +155,8 @@ def test_unknown_commit_uses_exit_three_even_if_close_fails(
 
 
 def test_repeated_runs_create_separate_summaries(pipeline, tmp_path):
-    first = cli.run("students.csv", tmp_path)
-    second = cli.run("students.csv", tmp_path)
+    first = cli.run(pipeline.students_csv, tmp_path)
+    second = cli.run(pipeline.students_csv, tmp_path)
 
     assert first["run_id"] != second["run_id"]
     assert {p.name for p in tmp_path.iterdir()} == {first["run_id"], second["run_id"]}
@@ -171,7 +174,7 @@ def test_run_id_collision_preserves_existing_output(pipeline, monkeypatch, tmp_p
     monkeypatch.setattr(cli, "_local_now", lambda: moment)
     monkeypatch.setattr(cli, "token_hex", lambda _: next(suffixes))
 
-    summary = cli.run("students.csv", tmp_path)
+    summary = cli.run(pipeline.students_csv, tmp_path)
 
     assert marker.read_text(encoding="utf-8") == "existing"
     assert summary["run_id"] == "20261205-160501-ddeeff"
@@ -186,7 +189,7 @@ def test_cli_prints_summary_and_returns_exit_code(
         pipeline.load.side_effect = RuntimeError("load failed")
     monkeypatch.chdir(tmp_path)
 
-    assert cli.main(["run", "--students", "students.csv"]) == exit_code
+    assert cli.main(["run", "--students", str(pipeline.students_csv)]) == exit_code
 
     summary = json.loads(capsys.readouterr().out)
     read_summary(tmp_path / "runs", summary)
