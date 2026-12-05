@@ -22,7 +22,7 @@
    - Hỗ trợ nhiều kiểu thực thi:
      - **Apache Spark / PySpark / Scala:** xử lý phân tán dữ liệu lớn (từ vài GB tới hàng TB).
      - **Python Shell:** chạy script Python nhẹ cho các lô dữ liệu nhỏ hoặc tác vụ điều phối, dùng tài nguyên nhỏ hơn Spark nhiều lần.
-     - **Ray:** xử lý song song bằng Python cho tác vụ tính toán chuyên sâu.
+     - **Ray:** xử lý song song bằng Python cho tác vụ tính toán chuyên sâu. *(Lưu ý: AWS đã ngừng nhận khách hàng mới cho AWS Glue for Ray từ **30/04/2026**; khách hàng đang sử dụng trước đó vẫn tiếp tục dùng được nhưng không có tính năng mới — xem [AWS Glue for Ray availability change](https://docs.aws.amazon.com/glue/latest/dg/awsglue-ray-jobs-availability-change.html).)*
    - Có thể xây dựng job bằng giao diện kéo-thả **AWS Glue Studio**, Jupyter Notebook tương tác hoặc viết mã script tùy chỉnh.
 4. **AWS Glue Trigger & Workflows (Trình kích hoạt và luồng công việc):**
    - **Trigger** dùng để tự động khởi chạy Crawler hoặc Job theo 3 cơ chế:
@@ -71,7 +71,7 @@ flowchart LR
    - Bảng `finance_src.payments` nằm trên **Amazon RDS for MySQL** (hoặc MySQL nội bộ kết nối qua VPC/VPN), được kết nối thông qua **AWS Glue JDBC Connection** với tài khoản chỉ đọc `etl_source_reader` lưu trong **AWS Secrets Manager**.
    - Lưu ý: nếu nguồn CSV cần giữ đúng `source_row_id` từ dòng 2 và không suy đoán nhầm kiểu cột (ví dụ giữ nguyên chuỗi thô `' sv-0001 '`, `'31/02/2026'`), Crawler/Job phải cấu hình đọc toàn bộ cột ở dạng `string` để tránh tự động ép kiểu sớm.
 2. **Chuẩn hóa và kiểm tra nghiệp vụ (Transform):**
-   - Với khối lượng nhỏ của đề tài (60 dòng mẫu, hoặc dưới vài trăm nghìn dòng), chọn **AWS Glue Python Shell Job** (0.0625 DPU) là tối ưu nhất vì tái sử dụng gần như nguyên vẹn logic chuẩn hóa Python hiện có (`normalize_student_id`, `parse_date`, `parse_amount`, lọc trùng `DUPLICATE_IDENTICAL` / `DUPLICATE_CONFLICT`, kiểm tra `STUDENT_NOT_IN_BATCH`), không chịu chi phí khởi động cụm Spark.
+   - Với khối lượng nhỏ của đề tài (60 dòng mẫu, hoặc dưới vài trăm nghìn dòng), chọn **AWS Glue Python Shell Job** (chọn **0.0625 DPU (mặc định) hoặc 1 DPU**, tính tiền tối thiểu 1 phút) là tối ưu nhất vì tái sử dụng gần như nguyên vẹn logic chuẩn hóa Python hiện có (`normalize_student_id`, `parse_date`, `parse_amount`, lọc trùng `DUPLICATE_IDENTICAL` / `DUPLICATE_CONFLICT`, kiểm tra `STUDENT_NOT_IN_BATCH`), không chịu chi phí khởi động cụm Spark.
    - Nếu dữ liệu phình lên hàng chục triệu bản ghi, chuyển sang **AWS Glue Spark (PySpark)** dùng `DynamicFrame`/`DataFrame` để xử lý song song, gom nhóm theo khóa trên cụm phân tán.
    - Các bản ghi bị loại (`rejected.csv`) và thống kê chạy (`summary.json`) được ghi ra S3 theo tiền tố `s3://etl-student-logs/runs/<run_id>/`.
 3. **Nạp vào CSDL đích (Load):**
@@ -109,7 +109,7 @@ flowchart LR
 
 | Tiêu chí | Đánh giá đối với AWS Glue |
 | --- | --- |
-| **Chi phí** | Trả tiền theo mức dùng thực tế (**pay-as-you-go**) theo đơn vị DPU-giờ (mức chuẩn tham khảo ~`$0.44 / DPU-giờ` tại vùng US East, tính theo giây, tối thiểu 1 phút). Python Shell dùng `0.0625 DPU` (~`$0.0275/giờ`), Spark tối thiểu `2 DPU` (mặc định `10 DPU`). Ngoài ra còn phát sinh chi phí phụ trợ (Crawler, S3, CloudWatch, Secrets Manager, NAT/VPC Endpoint nếu dùng private RDS). Không phù hợp về chi phí cho bài toán học tập/nhỏ chạy cục bộ. |
+| **Chi phí** | Trả tiền theo mức dùng thực tế (**pay-as-you-go**) theo đơn vị DPU-giờ: khoảng `$0.44 / DPU-giờ` (ví dụ trên trang giá AWS, giá thay đổi theo vùng; tra cứu ngày 05/12/2026), tính theo giây, tối thiểu 1 phút. Python Shell chọn **0.0625 DPU (mặc định) hoặc 1 DPU**, tính tiền tối thiểu 1 phút; Spark tối thiểu `2 DPU` (mặc định `10 DPU`). Ngoài ra còn phát sinh chi phí phụ trợ (Crawler, S3, CloudWatch, Secrets Manager, NAT/VPC Endpoint nếu dùng private RDS). Không phù hợp về chi phí cho bài toán học tập/nhỏ chạy cục bộ. |
 | **Cài đặt** | Không cần cài phần mềm hay dựng server vật lý (serverless trên AWS Console/IaC như Terraform/CloudFormation). Tuy nhiên cần có tài khoản AWS, cấu hình IAM Role, S3 bucket, Glue Connection và hạ tầng mạng VPC/Security Group để kết nối RDS/MySQL — bước thiết lập ban đầu phức tạp hơn chạy script local. |
 | **Kỹ năng cần có** | Cần kiến thức điện toán đám mây AWS (IAM, S3, VPC, Secrets Manager, CloudWatch), SQL và Python/PySpark (hoặc sử dụng giao diện kéo-thả AWS Glue Studio cho các luồng cơ bản). Đường cong học tập cao hơn Python Script thuần. |
 | **Xử lý lỗi / chạy lại** | Hỗ trợ tự động thử lại theo cấu hình (`MaxRetries`), theo dõi tiến độ tăng dần bằng **Job Bookmarks** (tránh đọc lại file S3 đã xử lý), và điều phối luồng rẽ nhánh lỗi bằng Glue Workflows hoặc AWS Step Functions. Tuy nhiên tính idempotent (upsert không tạo trùng) và rollback 1 transaction trên nhiều bảng MySQL vẫn phải tự lập trình trong Job. |
@@ -145,3 +145,4 @@ flowchart LR
 6. AWS Glue Documentation — *Triggering jobs in AWS Glue*: https://docs.aws.amazon.com/glue/latest/dg/trigger-jobs.html
 7. AWS Glue Documentation — *Security in AWS Glue* (IAM, Secrets Manager, Encryption): https://docs.aws.amazon.com/glue/latest/dg/security.html
 8. AWS Glue Official Pricing — *AWS Glue Pricing*: https://aws.amazon.com/glue/pricing/
+9. AWS Glue Documentation — *AWS Glue for Ray availability change*: https://docs.aws.amazon.com/glue/latest/dg/awsglue-ray-jobs-availability-change.html
