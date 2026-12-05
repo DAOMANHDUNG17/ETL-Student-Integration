@@ -1,40 +1,46 @@
-# Bàn giao Extract đợt 2
+# Bàn giao Extract đợt 3
 
 ## Trạng thái Git
 
-Nhánh bàn giao là `feature/extract`. Bản `origin/feature/extract` gần nhất
-được xác nhận trong bản clone là `24f17bf`. Các thay đổi H1–H5 dựa trên bản
-`origin/develop` lưu tại máy, `d100588`. Việc đẩy cập nhật cần được xác nhận
-trên GitHub. Lấy mã commit của bản đang bàn giao bằng `git rev-parse --short HEAD`
-sau khi nhận nhánh. Dũng phụ trách tích hợp vào `develop`.
+Các thay đổi đợt 2 đã được đẩy lên `origin/feature/extract` tại `651036f`.
+Commit `ffb2a90` trên nhánh `feature/extract` đã gộp `develop` tại `e905696`,
+gồm Transform và Load giai đoạn 1. Xung đột `.env.example` đã được giải quyết
+bằng cách giữ cả `SOURCE_DB_*` và `TARGET_DB_*`. Hai dòng mật khẩu trong
+tệp mẫu để trống.
 
-## Công việc đã kiểm chứng
+Lấy mã commit của bản bàn giao bằng `git rev-parse --short HEAD` sau khi
+commit. Chỉ đẩy lên `origin/feature/extract`. Dũng review và tích hợp vào
+`develop`.
 
-| Mục | Thay đổi và kết quả |
+## Kết quả kiểm tra
+
+| Mục | Kết quả |
 |---|---|
-| H1 | Dùng `etl/__init__.py` và `pytest.ini` từ Develop. Sau lần merge kiểm tra không xung đột, bộ test gốc đạt 83 ca. Sau phần test mới, cả `python -m pytest -q` và `pytest -q` đạt 91 ca. |
-| H2 | Đã đưa nguyên hai tệp dữ liệu giả lập từ gói giao việc vào `data/students.csv` và `sql/seed_source.sql`. Script kiểm tra phân bổ báo 25 hồ sơ, 35 khoản, 33 mã thanh toán và 9 dòng loại. |
-| H3 | Kết nối nguồn đặt chế độ phiên chỉ đọc. Thêm 8 ca kiểm tra cấu hình, kết nối, dọn tài nguyên và biên CSV. Dòng thiếu hoặc thừa cột vẫn dừng lô và báo phải có đúng 3 cột. |
-| H4 | [Tài liệu E13](e13_python_script.md) giải thích script Python, cách dự án áp dụng và các tiêu chí so với NiFi, AWS Glue. |
-| H5 | [Hướng dẫn chạy](extract_setup.md) có tài khoản đọc cho cả hai host, cách thay dữ liệu thử nghiệm, hai lệnh pytest và cách kiểm tra Transform. |
+| H1 | Sau khi gộp `develop`, `python -m pytest -q` và `pytest -q` đều đạt **91 ca** trên Python 3.14.5. |
+| H2 | Bộ dữ liệu giả lập có 25 hồ sơ sinh viên. Sau khi nạp seed mới vào MySQL cục bộ, truy vấn xác nhận **35 dòng thanh toán, 33 mã khác nhau**, `P0001` có số tiền 8.500.000 đồng. |
+| H3 | Phiên nguồn đặt chế độ chỉ đọc qua `SET SESSION TRANSACTION READ ONLY` và chỉ dùng `SOURCE_DB_*`. Các ca thiếu cấu hình, lỗi kết nối, CSV chỉ có header và dòng sai số cột đều đã được kiểm thử. |
+| H4 | [Tài liệu E13](e13_python_script.md) có đủ sáu mục. Bảng đánh giá dùng đúng thứ tự và tên tám tiêu chí của [L15](l15_aws_glue.md). |
+| H5 | [Hướng dẫn chạy](extract_setup.md) có cách nạp lại seed mẫu, cấp quyền đọc cho hai định danh host, cấu hình hai nhóm biến và cách chạy Extract rồi Transform. |
+| H7 | Lượt `extract-f0777b79f383` trên máy Hải dùng MySQL thật với `session_read_only=1`. Extract đọc **25 sinh viên và 35 thanh toán**. Transform giữ **21 sinh viên, 30 thanh toán** và loại **9 dòng**. |
 
-## Kết quả với bộ dữ liệu đợt 2
+## Đối chiếu chín dòng loại ở H7
 
-Đã nạp seed vào SQLite trong bộ nhớ để kiểm tra tập lệnh và dữ liệu. Số đếm
-là 35 dòng thanh toán, 33 mã khác nhau. Module Extract chạy qua lớp kết nối
-kiểm thử và đọc 25 hồ sơ, 35 khoản. CLI Transform thật chạy trên hai tệp JSONL
-đó cho kết quả 21 sinh viên và 30 khoản hợp lệ, loại 9 dòng, gồm 4 dòng sinh
-viên và 5 dòng thanh toán. Lượt kiểm tra này dùng SQLite để dựng dữ liệu đầu vào.
+| Nguồn | Dòng | Mã lỗi |
+|---|---|---|
+| students | 23 | `DUPLICATE_IDENTICAL` |
+| students | 24, 25 | `DUPLICATE_CONFLICT` |
+| students | 26 | `INVALID_STUDENT_ID` |
+| payments | 31, 32 | `DUPLICATE_IDENTICAL` |
+| payments | 33 | `INVALID_DATE` |
+| payments | 34 | `AMOUNT_OUT_OF_RANGE` |
+| payments | 35 | `STUDENT_NOT_IN_BATCH` |
 
-Cần nạp lại nguồn MySQL cục bộ và chạy Extract với MySQL thật để chụp bằng chứng
-mới. Lượt MySQL thật trước đó `extract-5ce3f54a68a3` dùng bộ mẫu đợt 1.
-Khi chuyển sang bộ mẫu đợt 2, tổng của `SV0001` là 9.700.000 đồng
-(`P0001` = 8.500.000 và `P0002` = 1.200.000). Dũng và người phụ trách Load
-cần dùng giá trị của đúng bộ mẫu khi chạy ca kiểm tra tổng tiền. `SV0021`
-vẫn không có khoản thanh toán.
+Minh chứng gồm ảnh truy vấn MySQL, ảnh terminal của lượt chạy và
+`transform_stats.json` cùng `rejected.csv` trong thư mục lượt chạy cục bộ.
+Gửi ảnh cho Dũng khi bàn giao. Với bộ mẫu này, tổng của `SV0001` là
+9.700.000 đồng từ `P0001` và `P0002`. `SV0021` không có khoản thanh toán.
 
-## Việc còn lại
+## Hạng mục đang chờ
 
-- Nạp lại bảng thử nghiệm trong MySQL, chạy Extract rồi Transform theo hướng dẫn và chụp kết quả.
-- Xác nhận mã commit đã được push lên `feature/extract` và gửi minh chứng cho Dũng.
-- H6 gồm CLI toàn tuyến và TC06 sẽ làm khi Dũng giao tiếp.
+H6 (CLI toàn tuyến, `summary.json` và TC06) chờ `etl/load.py` giai đoạn 2
+và xác nhận của Dũng.

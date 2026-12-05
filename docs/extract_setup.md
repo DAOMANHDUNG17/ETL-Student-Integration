@@ -39,6 +39,10 @@ SHOW GRANTS FOR 'etl_source_reader'@'localhost';
 
 Nếu tài khoản đã tồn tại, `CREATE USER IF NOT EXISTS` giữ lại mật khẩu hiện có. Kiểm tra quyền thực tế của cả hai tài khoản. Extract chỉ cần quyền `SELECT` trên bảng nguồn. Sao chép `.env.example` thành `.env` nếu chưa có, rồi điền cấu hình của máy đang chạy. Giữ mật khẩu trong `.env` cục bộ. Sau khi kết nối, Extract đặt phiên MySQL ở chế độ `READ ONLY`.
 
+`.env.example` có hai nhóm `SOURCE_DB_*` và `TARGET_DB_*`. Khi chạy
+Extract, chỉ cần cấu hình nhóm `SOURCE_DB_*` trong `.env`. Nhóm
+`TARGET_DB_*` dành cho Load. Giữ các dòng mật khẩu trong tệp mẫu trống.
+
 ## Chạy Extract độc lập
 
 Dán cả khối sau vào PowerShell ở thư mục gốc dự án:
@@ -72,23 +76,24 @@ python -m pytest -q
 pytest -q
 ```
 
-Các kết quả theo từng môi trường được ghi ở [bàn giao Extract đợt 2](extract_handover.md).
-Lượt MySQL thật `extract-5ce3f54a68a3` dùng dữ liệu đợt 1. Chạy lại trên MySQL
-cục bộ sau khi nạp seed đợt 2 để lập minh chứng mới. TC06 thuộc H6.
+Cả hai lệnh cho kết quả `91 passed` trên Python 3.14.5 sau khi gộp
+`develop` tại `e905696`. Xem [bàn giao Extract đợt 3](extract_handover.md)
+để đối chiếu kết quả kiểm thử và lượt chạy MySQL thật. TC06 thuộc H6.
 
 ## Kiểm tra tích hợp với Transform
 
-Sau khi gộp nhánh có Transform, chạy lại Extract và dùng đường dẫn thư mục
-vừa in ra để kiểm tra tích hợp:
+Chạy Extract rồi dùng đúng đường dẫn `Output:` vừa in ra để chạy Transform
+và ghi kết quả vào thư mục con `transform`:
 
 ```powershell
-python -m etl.transform 'runs\<run_id>'
-python -m pytest -q
+$runDir = 'runs\<run_id>'
+python -m etl.transform $runDir (Join-Path $runDir 'transform')
+Get-Content (Join-Path $runDir 'transform\transform_stats.json')
 ```
 
 Với bộ mẫu 25 hồ sơ và 35 khoản thanh toán, đối chiếu 21 sinh viên hợp lệ,
 30 khoản hợp lệ và 9 bản ghi loại. Kiểm tra `valid_students.csv`,
-`valid_payments.csv` và `rejected.csv` trong cùng thư mục lượt chạy.
+`valid_payments.csv` và `rejected.csv` trong thư mục con `transform`.
 Chụp kết quả truy vấn đếm trong Workbench, terminal chạy Extract và Transform.
 Giữ mật khẩu và nội dung `.env` ngoài ảnh.
 
