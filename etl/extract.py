@@ -25,7 +25,7 @@ def read_students(students_path):
             if row is None:
                 break
             if len(row) != len(STUDENT_FIELDS):
-                raise ValueError(f"CSV dong {source_row_id} khong du 3 cot")
+                raise ValueError(f"CSV dong {source_row_id} phai co dung 3 cot")
 
             students.append({
                 "source_row_id": source_row_id,

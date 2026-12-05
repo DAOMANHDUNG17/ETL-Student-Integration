@@ -1,3 +1,4 @@
+from contextlib import suppress
 from pathlib import Path
 
 import mysql.connector
@@ -19,7 +20,7 @@ def connect_source():
     if missing:
         raise ValueError("Thieu cau hinh trong .env: " + ", ".join(missing))
 
-    return mysql.connector.connect(
+    connection = mysql.connector.connect(
         host=settings["SOURCE_DB_HOST"],
         port=int(settings["SOURCE_DB_PORT"]),
         database=settings["SOURCE_DB_NAME"],
@@ -27,3 +28,11 @@ def connect_source():
         password=settings["SOURCE_DB_PASSWORD"],
         connection_timeout=5,
     )
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SET SESSION TRANSACTION READ ONLY")
+    except Exception:
+        with suppress(mysql.connector.Error):
+            connection.close()
+        raise
+    return connection
