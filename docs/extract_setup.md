@@ -11,11 +11,33 @@ python -m pip install -r requirements.txt
 ## Dựng dữ liệu nguồn
 
 1. Trong MySQL Workbench, chạy `sql/create_source.sql` trên kết nối MySQL thử nghiệm.
-2. Nếu bảng `finance_src.payments` đang trống, chạy `sql/seed_source.sql`.
-3. Chạy `SELECT COUNT(*) FROM finance_src.payments;` và kiểm tra kết quả là 35.
+2. Nếu bảng đang trống, chạy `sql/seed_source.sql`. Nếu cần thay bộ mẫu cũ, xác nhận đang ở máy chủ thử nghiệm cục bộ và bảng chỉ chứa dữ liệu giả lập. Dùng tài khoản quản trị để chạy `TRUNCATE TABLE finance_src.payments;`, sau đó chạy ngay `sql/seed_source.sql` trong Workbench. `TRUNCATE` xóa toàn bộ dòng trong bảng và không thể rollback.
+3. Chạy truy vấn dưới đây. Kỳ vọng `total = 35` và `ma_khac_nhau = 33`. Hai mã lặp theo bộ mẫu là `P0003` và `P0004`.
 4. Tệp `data/students.csv` đi kèm có 25 hồ sơ giả lập.
 
-Sao chép `.env.example` thành `.env` nếu chưa có. Điền thông tin MySQL trên máy đang chạy, dùng tài khoản có quyền `SELECT` trên `finance_src.payments`. Giữ `.env` trên máy.
+```sql
+SELECT COUNT(*) AS total,
+       COUNT(DISTINCT payment_id) AS ma_khac_nhau
+FROM finance_src.payments;
+```
+
+## Cấp tài khoản nguồn chỉ đọc
+
+Chạy các câu sau bằng tài khoản quản trị trên MySQL cục bộ. Thay các chuỗi minh họa bằng mật khẩu do người vận hành tự đặt. Hai định danh host xử lý cả kết nối được nhận diện theo `127.0.0.1` lẫn `localhost`.
+
+```sql
+CREATE USER IF NOT EXISTS 'etl_source_reader'@'127.0.0.1'
+    IDENTIFIED BY '<mat_khau_tu_dat>';
+CREATE USER IF NOT EXISTS 'etl_source_reader'@'localhost'
+    IDENTIFIED BY '<mat_khau_tu_dat>';
+
+GRANT SELECT ON finance_src.payments TO 'etl_source_reader'@'127.0.0.1';
+GRANT SELECT ON finance_src.payments TO 'etl_source_reader'@'localhost';
+SHOW GRANTS FOR 'etl_source_reader'@'127.0.0.1';
+SHOW GRANTS FOR 'etl_source_reader'@'localhost';
+```
+
+Nếu tài khoản đã tồn tại, `CREATE USER IF NOT EXISTS` giữ lại mật khẩu hiện có. Kiểm tra quyền thực tế của cả hai tài khoản. Extract chỉ cần quyền `SELECT` trên bảng nguồn. Sao chép `.env.example` thành `.env` nếu chưa có, rồi điền cấu hình của máy đang chạy. Giữ mật khẩu trong `.env` cục bộ. Sau khi kết nối, Extract đặt phiên MySQL ở chế độ `READ ONLY`.
 
 ## Chạy Extract độc lập
 
@@ -46,9 +68,28 @@ giá trị nguồn và có `source_row_id` để truy vết.
 ## Kiểm thử và kết quả thực tế
 
 ```powershell
-python -m pytest -q tests/test_extract.py
+python -m pytest -q
+pytest -q
 ```
 
-Lượt chạy MySQL thật `extract-5ce3f54a68a3` đã xuất 25 dòng sinh viên và
-35 dòng thanh toán. Lượt kiểm thử module ghi nhận `4 passed in 0.06s`.
-Ca TC06 sẽ được thực hiện khi CLI tích hợp đã sẵn sàng.
+Các kết quả theo từng môi trường được ghi ở [bàn giao Extract đợt 2](extract_handover.md).
+Lượt MySQL thật `extract-5ce3f54a68a3` dùng dữ liệu đợt 1. Chạy lại trên MySQL
+cục bộ sau khi nạp seed đợt 2 để lập minh chứng mới. TC06 thuộc H6.
+
+## Kiểm tra tích hợp với Transform
+
+Sau khi gộp nhánh có Transform, chạy lại Extract và dùng đường dẫn thư mục
+vừa in ra để kiểm tra tích hợp:
+
+```powershell
+python -m etl.transform 'runs\<run_id>'
+python -m pytest -q
+```
+
+Với bộ mẫu 25 hồ sơ và 35 khoản thanh toán, đối chiếu 21 sinh viên hợp lệ,
+30 khoản hợp lệ và 9 bản ghi loại. Kiểm tra `valid_students.csv`,
+`valid_payments.csv` và `rejected.csv` trong cùng thư mục lượt chạy.
+Chụp kết quả truy vấn đếm trong Workbench, terminal chạy Extract và Transform.
+Giữ mật khẩu và nội dung `.env` ngoài ảnh.
+
+Xem [so sánh các cách triển khai ETL](e13_python_script.md) cho nội dung E13.
