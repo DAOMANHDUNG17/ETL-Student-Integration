@@ -98,3 +98,16 @@ Chụp kết quả truy vấn đếm trong Workbench, terminal chạy Extract v�
 Giữ mật khẩu và nội dung `.env` ngoài ảnh.
 
 Xem [so sánh các cách triển khai ETL](e13_python_script.md) cho nội dung E13.
+
+## Chạy toàn luồng bằng CLI
+
+Sau khi dựng cơ sở dữ liệu đích và điền nhóm TARGET_DB_* vào .env, chạy:
+
+```powershell
+.\.venv\Scripts\python.exe -m etl run --students data/students.csv
+$LASTEXITCODE
+```
+
+Dùng run_id trong kết quả để mở runs/<run_id>/summary.json. Xem
+[hướng dẫn CLI và nghiệm thu](cli_run.md) để tra trạng thái, mã thoát và
+cách đối chiếu kết quả trên MySQL.
