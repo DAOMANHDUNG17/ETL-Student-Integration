@@ -32,20 +32,20 @@ Load nhận bản ghi hợp lệ để ghi MySQL đích `etl_reporting`. Chính 
 
 **Mở rộng.** Với 60 bản ghi mẫu, đọc một lô trong bộ nhớ đơn giản và dễ kiểm tra. Khi dữ liệu lớn hơn, cần đánh giá bộ nhớ, phân trang hoặc đọc theo lô, khóa bảng, thời gian giao dịch và khả năng chạy song song. Chỉ tăng mức độ phức tạp sau khi đo đạc và xác định nút thắt.
 
-## 4. Tiêu chí đối chiếu với NiFi và AWS Glue
+## 4. Bảng tiêu chí đánh giá chung
 
 | Tiêu chí | Python Script | Apache NiFi | AWS Glue |
 |---|---|---|---|
 | Chi phí | Tận dụng máy cục bộ. Nhóm chịu thời gian vận hành | Cần hạ tầng chạy NiFi và công sức cấu hình, vận hành | Chi phí phụ thuộc tài nguyên AWS sử dụng |
 | Cài đặt | Python, môi trường ảo, trình kết nối và MySQL | Cài máy chủ NiFi, cấu hình processor và kết nối | Cấu hình tài khoản AWS, kết nối, quyền và job |
-| Kỹ năng | Python, SQL, Git và kiểm thử | Thiết kế luồng, processor và vận hành NiFi | Job ETL, AWS IAM, mạng và theo dõi dịch vụ |
-| Lỗi và chạy lại | Tự lập trình phân loại lỗi, xác định lô và bảo toàn giao dịch | Có quan hệ xử lý lỗi, hàng đợi và lịch sử FlowFile. Quy tắc cần cấu hình | Có thể giám sát lần chạy và tổ chức lại job. Quy tắc cập nhật đích vẫn cần thiết kế |
+| Kỹ năng cần có | Python, SQL, Git và kiểm thử | Thiết kế luồng, processor và vận hành NiFi | Job ETL, AWS IAM, mạng và theo dõi dịch vụ |
+| Xử lý lỗi / chạy lại | Tự lập trình phân loại lỗi, xác định lô và bảo toàn giao dịch | Có quan hệ xử lý lỗi, hàng đợi và lịch sử FlowFile. Quy tắc cần cấu hình | Có thể giám sát lần chạy và tổ chức lại job. Quy tắc cập nhật đích vẫn cần thiết kế |
 | Lập lịch | Hệ điều hành hoặc công cụ điều phối riêng | Lập lịch cho processor hoặc luồng theo cấu hình | Có thể dùng cơ chế lập lịch, kích hoạt job của AWS |
 | Giám sát | Log và báo cáo lô do nhóm xây dựng | Giao diện luồng và thông tin truy vết FlowFile | Nhật ký, trạng thái job và công cụ giám sát AWS |
-| Quy mô phù hợp | Lô nhỏ, quy tắc riêng, dễ kiểm tra tại chỗ | Nhiều nguồn và luồng cần quan sát trực quan | Pipeline trên AWS cần dịch vụ quản lý hạ tầng chạy job |
-| Bảo mật đăng nhập | Biến cục bộ, tài khoản riêng theo quyền tối thiểu | Cấu hình tham số nhạy cảm và kiểm soát truy cập | Phân quyền IAM và cấu hình thông tin kết nối theo dịch vụ |
+| Khối lượng dữ liệu phù hợp | Lô nhỏ, quy tắc riêng, dễ kiểm tra tại chỗ | Nhiều nguồn và luồng cần quan sát trực quan | Pipeline trên AWS cần dịch vụ quản lý hạ tầng chạy job |
+| Bảo mật thông tin đăng nhập | Biến cục bộ, tài khoản riêng theo quyền tối thiểu | Cấu hình tham số nhạy cảm và kiểm soát truy cập | Phân quyền IAM và cấu hình thông tin kết nối theo dịch vụ |
 
-Bảng so sánh dùng cùng tiêu chí để ghép với T15 và L15. Số liệu 25/35 và 21/30/9 là chỉ số chức năng của bộ mẫu.
+Bảng dùng cùng tám tiêu chí và thứ tự với [tài liệu L15 của Hùng](l15_aws_glue.md) để nhóm tổng hợp so sánh C07. Số liệu 25/35 và 21/30/9 là chỉ số chức năng của bộ mẫu.
 
 ## 5. Kết luận
 
