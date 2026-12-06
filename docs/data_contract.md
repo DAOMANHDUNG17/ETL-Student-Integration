@@ -1,11 +1,10 @@
 # ETL DATA CONTRACT
 
-Version: 1.1 (draft)
-Status: Proposed for team approval
+Version: 1.1
+Status: Approved on 06/12/2026 by Dung (team lead), for Dung, Hai, Hung
 Previous version: 1.0 (Proposed)
 
-Change log v1.1 is in section 11. When every member agrees,
-change Status to: Approved on <date> by Dung, Hai, Hung.
+Change log v1.1 is in section 11.
 
 ## 1. Shared environment
 
@@ -344,4 +343,4 @@ All TC01-TC07 cases must be verified.
 | Version | Date | Change |
 | --- | --- | --- |
 | 1.0 | 01/12/2026 | First proposal (commit 69de133) |
-| 1.1 | 05/12/2026 | Owners named. ID rule A2/A3. Name, class, amount and date rules. Full rejection code list. Load connection, account and by_table. run_id format, exit codes, safe error_message, null counts. TC01-TC07 table with TC03/TC05 values based on sample data. All items match code on develop @3fa6efa. |
+| 1.1 | 06/12/2026 | Owners named. ID rule A2/A3. Name, class, amount and date rules. Full rejection code list. Load connection, account and by_table. run_id format, exit codes, safe error_message, null counts. TC01-TC07 table with TC03/TC05 values based on sample data. All items match code on develop @3fa6efa. |
