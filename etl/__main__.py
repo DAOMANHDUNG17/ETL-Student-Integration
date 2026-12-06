@@ -94,6 +94,8 @@ def run(students_path, runs_root="runs"):
 
     stage = "extract"
     try:
+        if not Path(students_path).is_file():
+            raise FileNotFoundError(students_path)
         with _connection(connect_source) as source:
             extracted = extract(students_path, source, run_dir)
         summary.update(
