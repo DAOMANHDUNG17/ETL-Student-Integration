@@ -22,3 +22,4 @@
 | 06/12/2026 | 5–6 | Nghiệm thu H6 CLI `6829c25` | `extract_review_h6.md`; local: 119 passed; TC01 21/30/9 51/0/0; TC03; TC04 0/0/51; TC05 0/1/50; TC06 FAILED/extract | PASS | Ảnh Workbench của Hải | Merge `3fa6efa` |
 | 06/12/2026 | 6 | Tổng hợp kết quả kiểm thử TC01–TC07 | `docs/test-report.md` | PASS | — | T15, C07, contract v1.1, báo cáo cuối |
 | 06/12/2026 | 6 | Nháp T15 NiFi, C07 so sánh 3 công cụ, data_contract v1.1, chương lý thuyết ETL | docs/t15_apache_nifi.md, docs/c07_so_sanh_cong_cu.md, docs/data_contract.md, docs/ly_thuyet_etl.md | PARTIAL | Nhóm chưa duyệt; UPSERT MySQL của NiFi chưa chạy thử | Nhóm duyệt contract v1.1 → Approved; viết báo cáo cuối |
+| 06/12/2026 | 5–6 | Nghiệm thu S1 (kiểm CSV trước khi nối MySQL) `3fcf882` | `extract_review_s1.md`; cloud + local: 119 passed, TC06 FAILED/extract exit 1 | PASS | 6 ảnh của Hải (S2) | Merge `af4d143`; hoàn thiện báo cáo |

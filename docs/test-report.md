@@ -1,6 +1,6 @@
 # Bước 5–6 — Báo cáo kiểm thử
 
-> Dự án: ETL Student Integration (Topic 02) · Phiên bản code: `develop` @ `3fa6efa` (06/12/2026)
+> Dự án: ETL Student Integration (Topic 02) · Phiên bản code: `develop` @ `af4d143` (06/12/2026)
 > Căn cứ: `docs/data_contract.md` v1.0 (mục 6, 7, 8), Bảng phân công TC01–TC07, các file review trong `docs/reviews/` (project).
 > Quy ước trạng thái: PASS / PARTIAL / FAIL / BLOCKED. Chỉ ghi PASS khi có minh chứng.
 
@@ -68,6 +68,8 @@ Ghi chú:
 | Sai mật khẩu đích | cloud | `FAILED`, `load`, số E/T giữ, số Load null, đích không đổi | PASS (cloud) |
 | MySQL nguồn tắt | cloud | `FAILED`, `extract`, exit 1 | PASS (cloud) |
 | Thiếu tham số `--students` | cloud | argparse báo lỗi, exit 2 | PASS (cloud) |
+| Thiếu CSV khi MySQL nguồn tắt (sau S1) | cloud (06/12) | `FAILED`, `extract`, `FileNotFoundError: Input CSV file not found.`, exit 1; không mở kết nối nguồn | PASS (cloud) |
+| TC06 chạy lại sau S1 | local (06/12 12:03, run `20261206-120326-be6e36`) | `FAILED`, `extract`, `FileNotFoundError`, exit 1 | PASS |
 | Tài khoản ghi không xóa được | local (05/12) | `DELETE` → ERROR 1142 | PASS |
 | Khóa ngoại chặn TT của SV không tồn tại | local (05/12) | ERROR 1452 | PASS |
 
@@ -75,5 +77,5 @@ Ghi chú:
 
 1. `COMMIT_UNKNOWN` chưa giả lập mất kết nối thật (chỉ mock).
 2. Chưa có cơ chế "chỉ một lô chạy một lúc" (contract mục 7) — các lần chạy phải tuần tự.
-3. Khi kết nối nguồn lỗi, CLI báo lỗi MySQL trước khi kiểm tra file CSV (CLI mở kết nối trước khi đọc CSV). Đã giao Hải sửa.
+3. ~~CLI mở kết nối nguồn trước khi kiểm tra file CSV.~~ Đã sửa ở `3fcf882` (Hải), merge vào develop `af4d143` ngày 06/12/2026.
 4. Quy tắc dòng CSV thiếu/thừa cột hiện là dừng cả lô; nhóm chưa chốt có chuyển thành loại từng dòng hay không.
